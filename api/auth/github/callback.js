@@ -11,7 +11,7 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: "invalid_oauth_state", message: "Verifikasi OAuth gagal. Silakan coba login kembali." });
   }
   res.setHeader("Set-Cookie", "velix_oauth_state=; Path=/api/auth/github; HttpOnly; SameSite=Lax; Max-Age=0");
-  if (req.query.error) return res.redirect(302, "/?auth=cancelled");
+  if (req.query.error) { res.writeHead(302, { Location: "/?auth=cancelled", "Cache-Control": "no-store" }); return res.end(); }
   const code = req.query.code;
   if (!code || !process.env.GITHUB_CLIENT_ID || !process.env.GITHUB_CLIENT_SECRET || !process.env.SESSION_SECRET) {
     return res.status(503).json({ error: "oauth_not_configured", message: "Konfigurasi GitHub OAuth belum lengkap." });
@@ -31,9 +31,9 @@ module.exports = async function handler(req, res) {
     if (!userResponse.ok) throw new Error("GitHub profile request failed");
     const profile = await userResponse.json();
     setSessionCookie(res, { id: profile.id, login: profile.login, name: profile.name, avatar_url: profile.avatar_url });
-    return res.redirect(302, "/?auth=success");
+    res.writeHead(302, { Location: "/?auth=success", "Cache-Control": "no-store" }); return res.end();
   } catch (error) {
     console.error("GitHub OAuth callback failed:", error.message);
-    return res.redirect(302, "/?auth=failed");
+    res.writeHead(302, { Location: "/?auth=failed", "Cache-Control": "no-store" }); return res.end();
   }
 };
