@@ -42,7 +42,7 @@ async function loadAccount() {
     githubButton.onclick = () => notify("Backend API belum tersedia. Deploy project ke Vercel untuk mengaktifkan endpoint.");
   }
 }
-githubButton.addEventListener("click", () => { location.href = "/api/auth/github/start"; });
+githubButton.onclick = () => { location.href = "/api/auth/github/start"; };
 document.getElementById("refreshButton").addEventListener("click", async () => {
   try {
     const response = await fetch("/api/sessions", { credentials: "same-origin", cache: "no-store" });
