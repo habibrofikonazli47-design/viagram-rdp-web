@@ -1,42 +1,58 @@
 # Velix Cloud RDP
 
-Responsive frontend starter for the Velix Cloud RDP control panel.
+Responsive dashboard and serverless API starter for Velix Cloud RDP.
 
-## Current status
+## Current implementation
 
-This repository currently contains the dashboard frontend only. The UI does **not** provision a virtual machine, create an RDP account, or provide a live remote desktop connection.
+- Responsive desktop/mobile dashboard.
+- GitHub OAuth authorization-code flow with state verification.
+- Signed HttpOnly session cookie (7-day expiry).
+- Authenticated profile and logout endpoints.
+- Protected sessions API scaffold and health endpoint.
 
-## Run locally
+**Important:** GitHub login can work after OAuth environment variables are configured. The RDP provider adapter is not implemented yet, so this app does not provision or host a remote desktop machine.
+
+## Local development
 
 ```bash
 npm install
 npm run dev
 ```
 
+Vite serves the frontend locally. The `api/` endpoints use the Vercel Functions runtime and should be tested after deployment to Vercel (or with Vercel CLI).
+
+## GitHub OAuth setup
+
+1. Open GitHub Settings → Developer settings → OAuth Apps → New OAuth App.
+2. Set the homepage URL to your deployed website.
+3. Set the Authorization callback URL to `https://YOUR-DOMAIN/api/auth/github/callback`.
+4. Add these environment variables to Vercel:
+   - `GITHUB_CLIENT_ID`
+   - `GITHUB_CLIENT_SECRET`
+   - `GITHUB_CALLBACK_URL` — exact callback URL registered in the OAuth App.
+   - `SESSION_SECRET` — generate with `openssl rand -base64 48`.
+5. Redeploy after adding or changing environment variables.
+
+Never put `GITHUB_CLIENT_SECRET` or `SESSION_SECRET` in frontend code, GitHub commits, or public build variables.
+
+## API endpoints
+
+- `GET /api/health` — reports OAuth and VM provider configuration.
+- `GET /api/me` — current signed-in profile or guest state.
+- `GET /api/auth/github/start` — begins GitHub OAuth.
+- `GET /api/auth/github/callback` — validates state and completes OAuth.
+- `POST /api/auth/logout` — clears the session cookie.
+- `GET /api/sessions` — lists sessions (currently empty until a provider adapter exists).
+- `POST /api/sessions` — safely refuses provisioning until a real provider adapter is implemented.
+
+## RDP provider still required
+
+A persistent VM provider or user-owned host must be selected and integrated. GitHub Actions runners are temporary CI workers, not persistent RDP servers. The future adapter must implement per-user create/start/stop/status/delete operations, resource limits, cleanup, and audit logging.
+
+Use private connectivity such as Tailscale or WireGuard. Do not expose RDP port 3389 directly to the public internet. Do not pass arbitrary shell commands or untrusted provider IDs from the browser.
+
+`RDP_PROVIDER_URL` and `RDP_PROVIDER_TOKEN` are reserved for a future adapter; setting them alone does not enable VM creation.
+
 ## Deployment
 
-The static frontend can be deployed to Vercel. Build command: `npm run build`; output directory: `dist`.
-
-## Required production integrations
-
-1. **GitHub OAuth** — configure an OAuth App and implement the authorization-code exchange on a server-side API. Keep the client secret in server environment variables; never expose it in browser code.
-2. **Identity and session API** — enforce authenticated ownership and authorization for every session operation.
-3. **VM provider** — integrate a persistent VM provider or a user-owned host. GitHub Actions runners are temporary CI workers and are not a persistent RDP hosting service.
-4. **Private connectivity** — use Tailscale or WireGuard and issue short-lived, scoped connection credentials. Do not expose RDP port 3389 directly to the public internet.
-5. **Lifecycle management** — implement create/start/stop/status/delete endpoints, provider-side limits, audit logs, and cleanup.
-
-## Suggested API contract
-
-- `GET /api/me` — authenticated profile
-- `GET /api/sessions` — list sessions belonging to the current user
-- `POST /api/sessions` — request a VM from the configured provider
-- `POST /api/sessions/:id/start` — start an owned VM
-- `POST /api/sessions/:id/stop` — stop an owned VM
-- `DELETE /api/sessions/:id` — delete an owned VM
-- `GET /api/sessions/:id/connection` — retrieve a short-lived private connection configuration
-
-All endpoints must verify the signed-in user and ownership of the requested resource. Never accept arbitrary shell commands or arbitrary provider resource IDs from the browser.
-
-## Environment variables (server only)
-
-Use deployment environment variables for OAuth client secret, session signing key, and provider credentials. Do not commit real secrets to this repository.
+Deploy to Vercel with the Vite build preset (build command `npm run build`, output directory `dist`). API handlers in `api/` run as Vercel Functions.
