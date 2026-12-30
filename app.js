@@ -11,6 +11,25 @@ const userMini = document.querySelector(".user-mini");
 const accountStat = document.querySelectorAll(".stat-card")[2];
 const accountName = accountStat?.querySelector("strong");
 const accountHint = accountStat?.querySelector("small");
+const statCards = document.querySelectorAll(".stat-card");
+
+async function loadHealth() {
+  const statusPill = document.querySelector(".status-pill");
+  const computeValue = statCards[1]?.querySelector("strong");
+  const computeHint = statCards[1]?.querySelector("small");
+  try {
+    const response = await fetch("/api/health", { cache: "no-store" });
+    if (!response.ok) throw new Error("health unavailable");
+    const health = await response.json();
+    if (statusPill) statusPill.innerHTML = `<i></i> API ${health.ok ? "online" : "offline"}`;
+    if (computeValue) computeValue.textContent = health.rdpProviderConfigured ? "Provider ready" : "Not connected";
+    if (computeHint) computeHint.textContent = health.rdpProviderConfigured ? "Provider credentials detected; adapter still required" : "Connect a compute provider to continue";
+  } catch {
+    if (statusPill) statusPill.innerHTML = "<i></i> API unavailable";
+    if (computeValue) computeValue.textContent = "Unknown";
+    if (computeHint) computeHint.textContent = "Could not read provider status";
+  }
+}
 
 async function loadAccount() {
   try {
@@ -69,3 +88,4 @@ if (authResult === "failed") notify("Login GitHub gagal. Silakan coba lagi.");
 if (authResult === "cancelled") notify("Login dibatalkan.");
 if (authResult) history.replaceState({}, "", location.pathname);
 loadAccount();
+loadHealth();
