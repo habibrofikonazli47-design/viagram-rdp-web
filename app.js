@@ -23,6 +23,11 @@ async function loadHealth() {
     const health = await response.json();
     if (statusPill) statusPill.innerHTML = `<i></i> API ${health.ok ? "online" : "offline"}`;
     if (computeValue) computeValue.textContent = health.rdpProviderConfigured ? "Provider ready" : "Not connected";
+    if (!health.oauthConfigured) {
+      if (accountHint) accountHint.textContent = "Admin perlu melengkapi konfigurasi GitHub OAuth di Vercel.";
+      githubButton.textContent = "GitHub setup required";
+      githubButton.onclick = () => notify("Login GitHub belum aktif. Admin perlu mengisi GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, dan SESSION_SECRET di Vercel.");
+    }
     if (computeHint) computeHint.textContent = health.rdpProviderConfigured ? "Provider credentials detected; adapter still required" : "Connect a compute provider to continue";
   } catch {
     if (statusPill) statusPill.innerHTML = "<i></i> API unavailable";
@@ -87,5 +92,4 @@ if (authResult === "success") notify("Login GitHub berhasil.");
 if (authResult === "failed") notify("Login GitHub gagal. Silakan coba lagi.");
 if (authResult === "cancelled") notify("Login dibatalkan.");
 if (authResult) history.replaceState({}, "", location.pathname);
-loadAccount();
-loadHealth();
+loadHealth().then(loadAccount);
